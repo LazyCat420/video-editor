@@ -2,7 +2,7 @@
 part: Project plan and ops
 status: reference
 type: spec
-updated: 2026-08-19
+updated: 2026-11-27
 ---
 
 # Gates (`scripts/ops/`)
@@ -45,7 +45,7 @@ exactly like a code defect. If you see that, run
 
 Measured on `main` before choosing:
 
-| leg | on `main` 2026-08-19 | enforcing? |
+| leg | baseline on `main` | enforcing? |
 |---|---|---|
 | `cargo fmt --check` | RED (rc=1) | no — advisory |
 | `cargo clippy --all-targets` | RED (rc=101) | no — advisory |

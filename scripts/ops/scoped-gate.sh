@@ -70,8 +70,16 @@ if [ -z "${CRAP_BIN:-}" ]; then
   CRAP_BIN="$SUN_ROOT/.agents/bin/crap"
 fi
 case "$CRAP_BIN" in
-  /*) ;;
-  *) CRAP_BIN="$(cd "$(dirname "$CRAP_BIN")" 2>/dev/null && pwd)/$(basename "$CRAP_BIN")" ;;
+  */*)
+    if dir="$(cd "$(dirname "$CRAP_BIN")" 2>/dev/null && pwd)"; then
+      CRAP_BIN="$dir/$(basename "$CRAP_BIN")"
+    else
+      # A missing relative directory must not collapse to `/`; keep it anchored
+      # to the caller's cwd so the executability check reports the real path.
+      CRAP_BIN="$PWD/${CRAP_BIN#./}"
+    fi ;;
+  *)
+    CRAP_BIN="$(type -P "$CRAP_BIN" 2>/dev/null || printf '%s' "$CRAP_BIN")" ;;
 esac
 
 cd "$REPO_ROOT" || gate_die "cannot cd to $REPO_ROOT"
@@ -80,7 +88,7 @@ export GATE_LABEL="${GATE_REPO_NAME}-scoped-gate"
 # A missing shared tool is a setup failure (exit 10), checked after --help and
 # --self-test (which need no tool) and before any lease, meter or cargo leg runs,
 # never mid-suite after the box is already busy.
-[ -x "$CRAP_BIN" ] || gate_die "crap-diff: shared tool not executable at '$CRAP_BIN' — install it (missing tool must block, not silently pass)"
+[ -f "$CRAP_BIN" ] && [ -x "$CRAP_BIN" ] || gate_die "crap-diff: shared tool not executable at '$CRAP_BIN' — install it (missing tool must block, not silently pass)"
 
 DEFAULT="$(gate_default_branch .)"
 if [ -z "$BASE_REF" ]; then
