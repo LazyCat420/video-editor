@@ -70,6 +70,7 @@ if [ -z "${CRAP_BIN:-}" ]; then
   CRAP_BIN="$SUN_ROOT/.agents/bin/crap"
 fi
 case "$CRAP_BIN" in
+  /*) ;;  # absolute: leave it untouched; the -f/-x check reports a broken path
   */*)
     if dir="$(cd "$(dirname "$CRAP_BIN")" 2>/dev/null && pwd)"; then
       CRAP_BIN="$dir/$(basename "$CRAP_BIN")"
@@ -79,7 +80,14 @@ case "$CRAP_BIN" in
       CRAP_BIN="$PWD/${CRAP_BIN#./}"
     fi ;;
   *)
-    CRAP_BIN="$(type -P "$CRAP_BIN" 2>/dev/null || printf '%s' "$CRAP_BIN")" ;;
+    # A bare command name is looked up on PATH first; a PATH entry may itself be
+    # relative, so anchor whatever `type -P` returns before the cd below.
+    resolved="$(type -P "$CRAP_BIN" 2>/dev/null)" \
+      || gate_die "crap-diff: '$CRAP_BIN' is not on PATH — set CRAP_BIN to the shared tool"
+    case "$resolved" in
+      /*) CRAP_BIN="$resolved" ;;
+      *)  CRAP_BIN="$PWD/$resolved" ;;
+    esac ;;
 esac
 
 cd "$REPO_ROOT" || gate_die "cannot cd to $REPO_ROOT"
