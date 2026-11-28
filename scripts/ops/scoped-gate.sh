@@ -48,10 +48,6 @@ CRAP_BIN="${CRAP_BIN:-$SUN_ROOT/.agents/bin/crap}"
 # shellcheck source=gate-config.sh
 . "$HERE/gate-config.sh"
 
-# A missing shared tool is a setup failure (exit 10), checked before any lease,
-# meter or cargo leg runs, never mid-suite after the box is already busy.
-[ -x "$CRAP_BIN" ] || gate_die "crap-diff: shared tool not executable at '$CRAP_BIN' — install it (missing tool must block, not silently pass)"
-
 gate_selftest_maybe "${BASH_SOURCE[0]}" "$@"
 
 BASE_REF="" ALLOW_EMPTY=0 DRY=0
@@ -69,6 +65,11 @@ done
 
 cd "$REPO_ROOT" || gate_die "cannot cd to $REPO_ROOT"
 export GATE_LABEL="${GATE_REPO_NAME}-scoped-gate"
+
+# A missing shared tool is a setup failure (exit 10), checked after --help and
+# --self-test (which need no tool) and before any lease, meter or cargo leg runs,
+# never mid-suite after the box is already busy.
+[ -x "$CRAP_BIN" ] || gate_die "crap-diff: shared tool not executable at '$CRAP_BIN' — install it (missing tool must block, not silently pass)"
 
 DEFAULT="$(gate_default_branch .)"
 if [ -z "$BASE_REF" ]; then
