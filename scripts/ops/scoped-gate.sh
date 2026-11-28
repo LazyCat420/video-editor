@@ -6,8 +6,8 @@
 #
 # Computes the changed set (committed vs the merge-base with the default branch
 # PLUS staged/unstaged/untracked), maps it to workspace crates, takes the
-# REVERSE-dependency closure, and runs: fmt → clippy → one `cargo test
-# --no-fail-fast` over the closure → `cargo check` for EVERY configured
+# REVERSE-dependency closure, and runs: fmt → clippy → crap-diff → one `cargo
+# test --no-fail-fast` over the closure → `cargo check` for EVERY configured
 # cross-target → the repo's extra legs. The cross-target legs run whenever the
 # closure is non-empty — a cfg-gated function is covered by no gate that skips
 # its cfg (a wasm-only compile break once shipped under 877 green native tests).
@@ -26,14 +26,31 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$HERE/../.." && pwd)"
 # Shared machine tools live at the monorepo root (`sun`), not this repo. The
 # git common dir is `<repo>/.git` for BOTH a primary checkout and a linked
-# worktree, so four hops up lands on `sun` in either shape (the plain
-# `$HERE/../../..` hop would land on `apps/media` from a worktree).
-SUN_ROOT="${SUN_ROOT:-$(cd "$(git -C "$REPO_ROOT" rev-parse --path-format=absolute --git-common-dir)/../../../.." && pwd)}"
+# worktree, so walk up from the repo until a directory holds `.agents/bin/crap`
+# (a fixed hop count breaks if the repo moves; a failed `rev-parse` must not
+# resolve to `/`). `SUN_ROOT` stays overridable from the environment.
+if [ -z "${SUN_ROOT:-}" ]; then
+  probe="$(cd "$(git -C "$REPO_ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/.." && pwd)" \
+    || probe="$REPO_ROOT"
+  SUN_ROOT=""
+  while [ "$probe" != / ]; do
+    if [ -x "$probe/.agents/bin/crap" ]; then SUN_ROOT="$probe"; break; fi
+    probe="$(dirname "$probe")"
+  done
+  if [ -z "$SUN_ROOT" ]; then
+    echo "scoped-gate: cannot locate the sun monorepo root (no .agents/bin/crap above $REPO_ROOT)" >&2
+    exit 10
+  fi
+fi
 CRAP_BIN="${CRAP_BIN:-$SUN_ROOT/.agents/bin/crap}"
 # shellcheck source=gate-lib.sh
 . "$HERE/gate-lib.sh"
 # shellcheck source=gate-config.sh
 . "$HERE/gate-config.sh"
+
+# A missing shared tool is a setup failure (exit 10), checked before any lease,
+# meter or cargo leg runs, never mid-suite after the box is already busy.
+[ -x "$CRAP_BIN" ] || gate_die "crap-diff: shared tool not executable at '$CRAP_BIN' — install it (missing tool must block, not silently pass)"
 
 gate_selftest_maybe "${BASH_SOURCE[0]}" "$@"
 
@@ -131,10 +148,7 @@ fi
 # RED when a function is NEW and CC>30, or was <=30 on the base and is now >30.
 # A function already >30 on the base that merely grew is a NOTE and passes.
 # Test-only files are not scored. Exit 4 means the cargo-crap helper is
-# missing from the machine. A missing shared tool must BLOCK, never pass.
-if [ ! -x "$CRAP_BIN" ]; then
-  gate_die "crap-diff: shared tool not executable at '$CRAP_BIN' — install it (missing tool must block, not silently pass)"
-fi
+# missing from the machine. The shared tool's presence was checked at setup.
 run_leg crap-diff "$CRAP_BIN" . --diff-gate --base "$BASE_REF"
 
 run_leg test cargo test "${PKG_ARGS[@]}" --no-fail-fast --jobs "$GRANT" -- --test-threads="$GRANT"
