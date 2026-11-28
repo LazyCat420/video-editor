@@ -32,6 +32,7 @@ REPO_ROOT="$(cd "$HERE/../.." && pwd)"
 if [ -z "${SUN_ROOT:-}" ]; then
   probe="$(cd "$(git -C "$REPO_ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/.." && pwd)" \
     || probe="$REPO_ROOT"
+  [ -n "$probe" ] && [ -d "$probe" ] || probe="$REPO_ROOT"
   SUN_ROOT=""
   while [ "$probe" != / ]; do
     if [ -x "$probe/.agents/bin/crap" ]; then SUN_ROOT="$probe"; break; fi
