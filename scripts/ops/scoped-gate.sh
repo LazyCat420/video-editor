@@ -65,8 +65,14 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-resolve_sun_root || gate_die "cannot locate the sun monorepo root (no .agents/bin/crap above $REPO_ROOT)"
-CRAP_BIN="${CRAP_BIN:-$SUN_ROOT/.agents/bin/crap}"
+if [ -z "${CRAP_BIN:-}" ]; then
+  resolve_sun_root || gate_die "cannot locate the sun monorepo root (no .agents/bin/crap above $REPO_ROOT); set CRAP_BIN to the tool"
+  CRAP_BIN="$SUN_ROOT/.agents/bin/crap"
+fi
+case "$CRAP_BIN" in
+  /*) ;;
+  *) CRAP_BIN="$(cd "$(dirname "$CRAP_BIN")" 2>/dev/null && pwd)/$(basename "$CRAP_BIN")" ;;
+esac
 
 cd "$REPO_ROOT" || gate_die "cannot cd to $REPO_ROOT"
 export GATE_LABEL="${GATE_REPO_NAME}-scoped-gate"
