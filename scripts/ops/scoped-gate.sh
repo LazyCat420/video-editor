@@ -24,6 +24,12 @@ set -u -o pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$HERE/../.." && pwd)"
+# Shared machine tools live at the monorepo root (`sun`), not this repo. The
+# git common dir is `<repo>/.git` for BOTH a primary checkout and a linked
+# worktree, so four hops up lands on `sun` in either shape (the plain
+# `$HERE/../../..` hop would land on `apps/media` from a worktree).
+SUN_ROOT="${SUN_ROOT:-$(cd "$(git -C "$REPO_ROOT" rev-parse --path-format=absolute --git-common-dir)/../../../.." && pwd)}"
+CRAP_BIN="${CRAP_BIN:-$SUN_ROOT/.agents/bin/crap}"
 # shellcheck source=gate-lib.sh
 . "$HERE/gate-lib.sh"
 # shellcheck source=gate-config.sh
@@ -89,6 +95,7 @@ for m in "${CLOSURE[@]}"; do PKG_ARGS+=(-p "$m"); done
 if [ "$DRY" = 1 ]; then
   gate_note "dry-run — closure: ${CLOSURE[*]}"
   gate_note "  fmt / clippy / test over: ${CLOSURE[*]}"
+  gate_note "  crap-diff: $CRAP_BIN . --diff-gate --base $BASE_REF"
   for t in ${GATE_TARGETS[@]+"${GATE_TARGETS[@]}"}; do
     gate_note "  check --target $t over: $(gate_target_pkgs "$t" "${CLOSURE[@]}")"
   done
@@ -120,6 +127,16 @@ else
   # shellcheck disable=SC2086
   run_leg_advisory clippy cargo clippy "${PKG_ARGS[@]}" --all-targets --jobs "$GRANT" ${GATE_CLIPPY_ARGS:-}
 fi
+# CRAP diff gate — source-only cyclomatic complexity vs the merge-base:
+# RED when a function is NEW and CC>30, or was <=30 on the base and is now >30.
+# A function already >30 on the base that merely grew is a NOTE and passes.
+# Test-only files are not scored. Exit 4 means the cargo-crap helper is
+# missing from the machine. A missing shared tool must BLOCK, never pass.
+if [ ! -x "$CRAP_BIN" ]; then
+  gate_die "crap-diff: shared tool not executable at '$CRAP_BIN' — install it (missing tool must block, not silently pass)"
+fi
+run_leg crap-diff "$CRAP_BIN" . --diff-gate --base "$BASE_REF"
+
 run_leg test cargo test "${PKG_ARGS[@]}" --no-fail-fast --jobs "$GRANT" -- --test-threads="$GRANT"
 
 for t in ${GATE_TARGETS[@]+"${GATE_TARGETS[@]}"}; do

@@ -50,6 +50,7 @@ Measured on `main` before choosing:
 | `cargo fmt --check` | RED (rc=1) | no — advisory |
 | `cargo clippy --all-targets` | RED (rc=101) | no — advisory |
 | `cargo test --no-fail-fast` | GREEN (35 tests) | **yes** |
+| `crap . --diff-gate` | source-only CC vs merge-base | **yes** — RED only on a NEW function over CC 30, or one that crossed 30; an already-over-30 function that grew is a NOTE. Test-only files are not scored; exit 4 means the shared `cargo-crap` helper is missing (blocks). |
 
 A gate that is red on `main` the day it ships trains everyone to ignore its
 reds, so the two style gates report without voting (`run_leg_advisory`). Flip
