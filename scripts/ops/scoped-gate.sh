@@ -29,21 +29,22 @@ REPO_ROOT="$(cd "$HERE/../.." && pwd)"
 # worktree, so walk up from the repo until a directory holds `.agents/bin/crap`
 # (a fixed hop count breaks if the repo moves; a failed `rev-parse` must not
 # resolve to `/`). `SUN_ROOT` stays overridable from the environment.
-if [ -z "${SUN_ROOT:-}" ]; then
-  probe="$(cd "$(git -C "$REPO_ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/.." && pwd)" \
-    || probe="$REPO_ROOT"
+resolve_sun_root() {
+  [ -n "${SUN_ROOT:-}" ] && return 0
+  local probe common
+  common="$(git -C "$REPO_ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"
+  if [ -n "$common" ] && probe="$(cd "$common/.." 2>/dev/null && pwd)"; then
+    :
+  else
+    probe="$REPO_ROOT"
+  fi
   [ -n "$probe" ] && [ -d "$probe" ] || probe="$REPO_ROOT"
-  SUN_ROOT=""
   while [ "$probe" != / ]; do
-    if [ -x "$probe/.agents/bin/crap" ]; then SUN_ROOT="$probe"; break; fi
+    if [ -x "$probe/.agents/bin/crap" ]; then SUN_ROOT="$probe"; return 0; fi
     probe="$(dirname "$probe")"
   done
-  if [ -z "$SUN_ROOT" ]; then
-    echo "scoped-gate: cannot locate the sun monorepo root (no .agents/bin/crap above $REPO_ROOT)" >&2
-    exit 10
-  fi
-fi
-CRAP_BIN="${CRAP_BIN:-$SUN_ROOT/.agents/bin/crap}"
+  return 1
+}
 # shellcheck source=gate-lib.sh
 . "$HERE/gate-lib.sh"
 # shellcheck source=gate-config.sh
@@ -57,12 +58,15 @@ while [ $# -gt 0 ]; do
     --base)        BASE_REF="$2"; shift 2 ;;
     --allow-empty) ALLOW_EMPTY=1; shift ;;
     --no-lease)    GATE_NO_LEASE=1; shift ;;
-    --dry-run)     DRY=1; shift ;;
+    --dry-run)    DRY=1; shift ;;
     --self-test)   shift ;;  # handled above
     -h|--help)     sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) gate_die "unknown arg '$1'" ;;
   esac
 done
+
+resolve_sun_root || gate_die "cannot locate the sun monorepo root (no .agents/bin/crap above $REPO_ROOT)"
+CRAP_BIN="${CRAP_BIN:-$SUN_ROOT/.agents/bin/crap}"
 
 cd "$REPO_ROOT" || gate_die "cannot cd to $REPO_ROOT"
 export GATE_LABEL="${GATE_REPO_NAME}-scoped-gate"

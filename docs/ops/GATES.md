@@ -79,7 +79,7 @@ against a machine-global pool (the box is shared) and leases a warm
 
 ## Open items
 
-- fmt and clippy are both red on `main` and unscheduled; two of three legs do
-  not vote until that is fixed.
+- fmt and clippy are both red on `main` and unscheduled; two of four scoped-gate
+  legs (two of three in `full-suite.sh`) do not vote until that is fixed.
 - The 35 tests are a baseline recorded on the day the gate landed, not a
   coverage claim. Nobody has checked what they *don't* cover.
