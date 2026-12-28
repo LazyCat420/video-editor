@@ -49,7 +49,7 @@ fn tiny_project() -> (Project, u64) {
         start = start + dur_to_tc(dur);
         p.timeline
             .get_track_mut(video_track)
-            .unwrap()
+            .expect("default video track exists")
             .add_clip(clip);
     }
     p.timeline

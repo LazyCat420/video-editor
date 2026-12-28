@@ -13,6 +13,7 @@ pub mod project;
 pub mod time;
 pub mod timeline;
 pub mod track;
+pub mod verify;
 
 pub mod text_overlay;
 pub mod text_paint;

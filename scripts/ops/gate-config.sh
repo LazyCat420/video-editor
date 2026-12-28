@@ -15,7 +15,18 @@ GATE_CLIPPY_ARGS=""
 GATE_FMT_ENFORCE=0
 GATE_CLIPPY_ENFORCE=0
 
-GATE_TRIGGERS=()
+GATE_TRIGGERS=(
+    "clippy.toml=video-editor"
+    "clippy-budget.txt=video-editor"
+    "scripts/cc-mold.sh=video-editor"
+    "scripts/rustc-sccache.sh=video-editor"
+    "scripts/test-tooling-shims.sh=video-editor"
+)
+
+# Opt-in sccache wrapper for Unix gate runs; caller can bypass with RUSTC_WRAPPER="" or VE_NO_SCCACHE=1.
+if [ -z "${RUSTC_WRAPPER+x}" ] && [ -x "$(pwd)/scripts/rustc-sccache.sh" ]; then
+    export RUSTC_WRAPPER="$(pwd)/scripts/rustc-sccache.sh"
+fi
 
 # ⚠️ THIS REPO'S DEFAULT BUILD TARGET IS ALREADY WINDOWS. `.cargo/config.toml`
 # sets [build] target = x86_64-pc-windows-gnullvm with a win-runner, so the
@@ -38,6 +49,6 @@ gate_target_pkgs()      { shift; echo "video-editor"; }
 gate_target_full_pkgs() { echo "video-editor"; }
 gate_target_flag()      { echo win; }
 
-gate_extra_legs()       { :; }
-gate_extra_legs_names() { echo "(none)"; }
-gate_full_extra_legs()  { :; }
+gate_extra_legs()       { bash scripts/test-tooling-shims.sh; }
+gate_extra_legs_names() { echo "tooling-shims"; }
+gate_full_extra_legs()  { bash scripts/test-tooling-shims.sh; }

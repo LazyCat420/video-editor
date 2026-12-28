@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Unit tests for scripts/cc-mold.sh and scripts/rustc-sccache.sh.
+set -euo pipefail
+unset VE_NO_MOLD VE_MOLD_DIR VE_NO_SCCACHE
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+MOLD_SHIM="$SCRIPT_DIR/cc-mold.sh"
+SCCACHE_SHIM="$SCRIPT_DIR/rustc-sccache.sh"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+make_stub_cc() {
+    local dir="$1"
+    local accept_mold="$2"
+    mkdir -p "$dir"
+    cat > "$dir/cc" <<EOF
+#!/usr/bin/env bash
+for a in "\$@"; do
+    if [ "\$a" = "-fuse-ld=mold" ] && [ "$accept_mold" = "0" ]; then
+        exit 1
+    fi
+done
+printf '%s\n' "\$*"
+EOF
+    chmod +x "$dir/cc"
+}
+
+# 1. Standalone mold binary without ld.mold -> falls back to plain cc.
+mkdir -p "$TMP/mold-only"
+printf '#!/bin/sh\nexit 0\n' > "$TMP/mold-only/mold"
+chmod +x "$TMP/mold-only/mold"
+make_stub_cc "$TMP/cc-ok" 1
+out="$(PATH="$TMP/cc-ok:/usr/bin:/bin" VE_MOLD_DIR="$TMP/mold-only" bash "$MOLD_SHIM" foo.o)"
+if [[ "$out" == *"-fuse-ld=mold"* ]]; then
+    echo "FAIL case 1: expected fallback without ld.mold, got: $out" >&2
+    exit 1
+fi
+
+# 2. ld.mold present, but cc rejects -fuse-ld=mold (GCC < 12.1) -> falls back.
+mkdir -p "$TMP/mold-full"
+printf '#!/bin/sh\nexit 0\n' > "$TMP/mold-full/ld.mold"
+chmod +x "$TMP/mold-full/ld.mold"
+make_stub_cc "$TMP/cc-old" 0
+out="$(PATH="$TMP/cc-old:/usr/bin:/bin" VE_MOLD_DIR="$TMP/mold-full" bash "$MOLD_SHIM" foo.o)"
+if [[ "$out" == *"-fuse-ld=mold"* ]]; then
+    echo "FAIL case 2: expected fallback for unsupported cc, got: $out" >&2
+    exit 1
+fi
+
+# 3. Unset HOME + VE_NO_MOLD=1 -> exits 0 and forwards args to cc.
+out="$(env -u HOME PATH="$TMP/cc-ok:/usr/bin:/bin" VE_NO_MOLD=1 bash "$MOLD_SHIM" --version)"
+if [ "$out" != "--version" ]; then
+    echo "FAIL case 3: expected '--version', got: $out" >&2
+    exit 1
+fi
+
+# 4. ld.mold present + capable cc -> forwards -fuse-ld=mold -Wl,--threads=4.
+out="$(PATH="$TMP/cc-ok:/usr/bin:/bin" VE_MOLD_DIR="$TMP/mold-full" bash "$MOLD_SHIM" foo.o)"
+if [ "$out" != "foo.o -fuse-ld=mold -Wl,--threads=4" ]; then
+    echo "FAIL case 4: expected mold flags, got: $out" >&2
+    exit 1
+fi
+
+# 5. rustc-sccache.sh falls back cleanly when sccache is absent on PATH.
+BASH_BIN="$(command -v bash)"
+mkdir -p "$TMP/no-sccache-bin"
+printf '#!/bin/sh\nprintf "%%s" "$*"\n' > "$TMP/no-sccache-bin/fake-rustc"
+chmod +x "$TMP/no-sccache-bin/fake-rustc"
+out="$(PATH="$TMP/no-sccache-bin" "$BASH_BIN" "$SCCACHE_SHIM" fake-rustc direct-rustc)"
+if [ "$out" != "direct-rustc" ]; then
+    echo "FAIL case 5: expected direct fallback, got: $out" >&2
+    exit 1
+fi
+
+# 6. rustc-sccache.sh honors VE_NO_SCCACHE=1 even when sccache is on PATH.
+mkdir -p "$TMP/fake-sccache"
+printf '#!/bin/sh\nprintf sccache-used\n' > "$TMP/fake-sccache/sccache"
+chmod +x "$TMP/fake-sccache/sccache"
+out="$(PATH="$TMP/fake-sccache:/usr/bin:/bin" VE_NO_SCCACHE=1 bash "$SCCACHE_SHIM" printf '%s' opt-out)"
+if [ "$out" != "opt-out" ]; then
+    echo "FAIL case 6: expected opt-out fallback, got: $out" >&2
+    exit 1
+fi
+
+# 7. rustc-sccache.sh delegates to sccache when installed and enabled.
+out="$(PATH="$TMP/fake-sccache:/usr/bin:/bin" bash "$SCCACHE_SHIM" printf '%s' direct)"
+if [ "$out" != "sccache-used" ]; then
+    echo "FAIL case 7: expected sccache delegation, got: $out" >&2
+    exit 1
+fi
+
+echo "PASS: all 7 tooling shim cases succeeded"

@@ -1,4 +1,5 @@
 use crate::core::time::TimeCode;
+use crate::core::verify::FiniteF32;
 use serde::{Deserialize, Serialize};
 
 /// Type of curve interpolation between two volume nodes.
@@ -33,7 +34,7 @@ impl VolumeNode {
         Self {
             id,
             time_offset,
-            gain: gain.clamp(0.0, 4.0),
+            gain: FiniteF32::clamped(gain, 0.0, 4.0, 1.0),
             curve,
         }
     }

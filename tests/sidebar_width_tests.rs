@@ -59,7 +59,7 @@ fn worst_case_app() -> VideoEditorApp {
     let long = std::path::PathBuf::from(
         "/media/family_reunion_lake_powell_summer_2024_camera_roll_0042_final_edit.mp4",
     );
-    let id = app.active_slide().map(|c| c.id).unwrap();
+    let id = app.active_slide().map(|c| c.id).expect("active slide");
     if let Some(clip) = app.project.timeline.get_clip_mut(id) {
         clip.elements.push(SlideElement::Picture {
             path: long.clone(),
