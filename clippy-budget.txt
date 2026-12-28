@@ -1,0 +1,53 @@
+# ─── clippy-budget.txt — the ratchet, one line per (crate, lint) ──
+#
+# GENERATED. Re-bank it with:
+#
+#     saddle check-clippy --update
+#
+# Each line is the number of warnings that crate is allowed to emit for
+# that lint today. `saddle check-clippy` is red when the real count
+# disagrees IN EITHER DIRECTION, and red for any lint with no line here
+# at all. Read that script's header for why the backlog is banked rather
+# than swept, and why `clippy::too_many_arguments` is counted past its
+# `#[allow]`s.
+#
+# Numbers only ever want to go DOWN. A line whose count grows is a
+# landing adding rot, and the diff is where somebody gets to say so.
+ve-core        clippy::cast_lossless                        1
+ve-core        clippy::cast_possible_truncation             5
+ve-core        clippy::derivable_impls                      1
+video-editor   clippy::approx_constant                      3
+video-editor   clippy::assign_op_pattern                    7
+video-editor   clippy::bind_instead_of_map                  1
+video-editor   clippy::cast_lossless                        156
+video-editor   clippy::cast_possible_truncation             212
+video-editor   clippy::cognitive_complexity                 9
+video-editor   clippy::collapsible_if                       9
+video-editor   clippy::derivable_impls                      6
+video-editor   clippy::doc_lazy_continuation                4
+video-editor   clippy::expect_fun_call                      1
+video-editor   clippy::field_reassign_with_default          14
+video-editor   clippy::float_cmp                            9
+video-editor   clippy::int_plus_one                         1
+video-editor   clippy::manual_abs_diff                      1
+video-editor   clippy::manual_clamp                         1
+video-editor   clippy::manual_div_ceil                      1
+video-editor   clippy::manual_is_multiple_of                2
+video-editor   clippy::manual_range_contains                4
+video-editor   clippy::map_entry                            1
+video-editor   clippy::needless_borrow                      1
+video-editor   clippy::needless_pass_by_value               2
+video-editor   clippy::redundant_closure_for_method_calls   12
+video-editor   clippy::redundant_pattern_matching           1
+video-editor   clippy::semicolon_if_nothing_returned        2
+video-editor   clippy::single_char_add_str                  7
+video-editor   clippy::too_many_arguments                   4
+video-editor   clippy::too_many_lines                       34
+video-editor   clippy::type_complexity                      2
+video-editor   clippy::unnecessary_cast                     1
+video-editor   clippy::unnecessary_map_or                   2
+video-editor   clippy::unnecessary_to_owned                 1
+video-editor   clippy::useless_format                       1
+video-editor   clippy::useless_vec                          2
+video-editor   missing_debug_implementations                36
+video-editor   unused_imports                               1

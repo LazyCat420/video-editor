@@ -58,7 +58,9 @@ impl EffectsAndTransitionsBinView {
 
         // Check persistent in-memory decoded ColorImage cache to avoid repeated disk reads
         let color_img_opt = {
-            let mut cache = STICKER_IMAGE_CACHE.lock().unwrap();
+            let mut cache = STICKER_IMAGE_CACHE
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             if let Some(img) = cache.get(id) {
                 img.clone()
             } else {

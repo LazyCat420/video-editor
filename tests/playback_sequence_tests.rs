@@ -33,7 +33,7 @@ fn app_with_three_slides() -> (VideoEditorApp, Vec<u64>) {
         app.project
             .timeline
             .get_track_mut(track_id)
-            .unwrap()
+            .expect("default timeline has video track")
             .add_clip(clip);
         ids.push(id);
     }

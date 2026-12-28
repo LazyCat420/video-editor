@@ -1,8 +1,10 @@
+use crate::verify::FiniteF64;
+use crate::debug_ensures;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::ops::{Add, AddAssign, Sub, SubAssign};
 
-/// Nanosecond-accurate timeline time representation.
+/// Microsecond-accurate timeline time representation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize)]
 pub struct TimeCode {
     /// Total duration in microseconds to avoid floating point drift.
@@ -21,14 +23,17 @@ impl TimeCode {
 
     #[inline]
     pub fn from_secs_f64(secs: f64) -> Self {
-        Self {
-            micros: (secs.max(0.0) * 1_000_000.0).round() as i64,
-        }
+        let safe_secs = FiniteF64::finite_or(secs, 0.0).max(0.0);
+        let out = Self {
+            micros: (safe_secs * 1_000_000.0).round() as i64,
+        };
+        debug_ensures!(out.micros >= 0);
+        out
     }
 
     #[inline]
     pub fn from_frames(frames: i64, fps: f64) -> Self {
-        if fps <= 0.0 {
+        if !fps.is_finite() || fps <= 0.0 {
             return Self::ZERO;
         }
         let secs = frames.max(0) as f64 / fps;
@@ -42,7 +47,7 @@ impl TimeCode {
 
     #[inline]
     pub fn as_frames(&self, fps: f64) -> i64 {
-        if fps <= 0.0 {
+        if !fps.is_finite() || fps <= 0.0 {
             return 0;
         }
         (self.as_secs_f64() * fps).round() as i64
@@ -85,7 +90,7 @@ impl TimeCode {
     /// Convert timeline X pixel position back to TimeCode.
     #[inline]
     pub fn from_pixels(pixels: f32, pps: f32) -> Self {
-        if pps <= 0.0 {
+        if !pixels.is_finite() || !pps.is_finite() || pps <= 0.0 {
             return Self::ZERO;
         }
         let secs = (pixels.max(0.0) / pps) as f64;

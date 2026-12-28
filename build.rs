@@ -9,7 +9,9 @@ fn main() {
     println!("cargo:rerun-if-changed=assets/app.manifest");
 
     if target_os == "windows" {
-        let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
+        let out_dir = PathBuf::from(
+            env::var("OUT_DIR").expect("Cargo sets OUT_DIR for build scripts"),
+        );
         let res_obj = out_dir.join("video_editor_res.o");
         let rc_file = PathBuf::from("assets/video_editor.rc");
 

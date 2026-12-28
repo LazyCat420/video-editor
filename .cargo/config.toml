@@ -1,7 +1,15 @@
 [build]
 target = "x86_64-pc-windows-gnullvm"
+# Optional sccache wrapper: set VE_USE_SCCACHE=1 for gate runs or export RUSTC_WRAPPER=scripts/rustc-sccache.sh manually (bypass with RUSTC_WRAPPER="").
+
+[target.x86_64-unknown-linux-gnu]
+linker = "scripts/cc-mold.sh"
 
 [target.x86_64-pc-windows-gnullvm]
 linker = "/home/lazycat/.local/opt/llvm-mingw/bin/x86_64-w64-mingw32-clang"
 runner = "scripts/win-runner.sh"
 rustflags = ["-L", "native=/home/lazycat/.local/opt/llvm-mingw/lib-static-unwind"]
+
+[env]
+CC_x86_64_pc_windows_gnullvm = "/home/lazycat/.local/opt/llvm-mingw/bin/x86_64-w64-mingw32-clang"
+AR_x86_64_pc_windows_gnullvm = "/home/lazycat/.local/opt/llvm-mingw/bin/llvm-ar"

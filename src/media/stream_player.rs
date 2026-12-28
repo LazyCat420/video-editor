@@ -242,10 +242,11 @@ impl StreamVideoPlayer {
         let mut advanced = false;
         while let Some((pts, _)) = buf.front() {
             if *pts <= current_source_time {
-                let (pts_val, frame) = buf.pop_front().unwrap();
-                self.current_frame = Some(frame);
-                self.last_pts = Some(pts_val);
-                advanced = true;
+                if let Some((pts_val, frame)) = buf.pop_front() {
+                    self.current_frame = Some(frame);
+                    self.last_pts = Some(pts_val);
+                    advanced = true;
+                }
             } else {
                 break;
             }
