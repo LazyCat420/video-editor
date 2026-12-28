@@ -8,6 +8,7 @@ MOLD_SHIM="$SCRIPT_DIR/cc-mold.sh"
 SCCACHE_SHIM="$SCRIPT_DIR/rustc-sccache.sh"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
+export XDG_CACHE_HOME="$TMP/initial-cache"
 
 make_stub_cc() {
     local dir="$1"
@@ -15,6 +16,7 @@ make_stub_cc() {
     mkdir -p "$dir"
     cat > "$dir/cc" <<EOF
 #!/usr/bin/env bash
+if [[ -n "\${CC_LOG:-}" ]]; then printf '%s\\n' "\$*" >> "\$CC_LOG"; fi
 for a in "\$@"; do
     if [ "\$a" = "-fuse-ld=mold" ] && [ "$accept_mold" = "0" ]; then
         exit 1
@@ -124,4 +126,24 @@ if [ "$out" != "tooling-shims" ]; then
     exit 1
 fi
 
-echo "PASS: all 11 tooling shim cases succeeded"
+
+# A warm cache must skip the extra C link and still execute each real link.
+(
+    export PATH="$TMP/cc-ok:/usr/bin:/bin" VE_MOLD_DIR="$TMP/mold-full"
+    export XDG_CACHE_HOME="$TMP/cache" CC_LOG="$TMP/log"
+    for arg in 'a b.o' 'next.o'; do
+        out=$(bash "$MOLD_SHIM" "$arg")
+        [[ "$out" == "$arg -fuse-ld=mold -Wl,--threads=4" ]]
+    done
+    [[ $(grep -c ' -x c ' "$CC_LOG") == 1 && $(wc -l < "$CC_LOG") == 3 ]]
+    printf '\n' >> "$VE_MOLD_DIR/ld.mold"
+    bash "$MOLD_SHIM" changed-linker.o >/dev/null
+    printf '\n' >> "$TMP/cc-ok/cc"
+    bash "$MOLD_SHIM" changed-cc.o >/dev/null
+    [[ $(grep -c ' -x c ' "$CC_LOG") == 3 ]]
+    [[ $(VE_NO_MOLD=1 bash "$MOLD_SHIM" -fuse-ld=lld) == '-fuse-ld=lld -Wl,--threads=4' ]]
+    [[ $(PATH="$TMP/cc-old:/usr/bin:/bin" bash "$MOLD_SHIM" old.o) == old.o ]]
+    [[ $(XDG_CACHE_HOME=/dev/null bash "$MOLD_SHIM" readonly.o) == 'readonly.o -fuse-ld=mold -Wl,--threads=4' ]]
+)
+
+echo "PASS: linker cache and fallback checks succeeded"
