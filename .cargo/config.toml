@@ -1,6 +1,6 @@
 [build]
 target = "x86_64-pc-windows-gnullvm"
-# Optional sccache wrapper: export RUSTC_WRAPPER=scripts/rustc-sccache.sh (enabled by scripts/ops/gate-config.sh; bypass with RUSTC_WRAPPER="").
+# Optional sccache wrapper: set VE_USE_SCCACHE=1 for gate runs or export RUSTC_WRAPPER=scripts/rustc-sccache.sh manually (bypass with RUSTC_WRAPPER="").
 
 [target.x86_64-unknown-linux-gnu]
 linker = "scripts/cc-mold.sh"

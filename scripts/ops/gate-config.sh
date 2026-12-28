@@ -21,6 +21,7 @@ GATE_TRIGGERS=(
     "scripts/cc-mold.sh=video-editor"
     "scripts/rustc-sccache.sh=video-editor"
     "scripts/test-tooling-shims.sh=video-editor"
+    "scripts/ops/gate-config.sh=video-editor"
 )
 
 # Opt-in sccache wrapper for Unix gate runs: set VE_USE_SCCACHE=1 (or export RUSTC_WRAPPER manually).
@@ -52,4 +53,4 @@ gate_target_flag()      { echo win; }
 
 gate_extra_legs()       { run_leg tooling-shims bash scripts/test-tooling-shims.sh; }
 gate_extra_legs_names() { echo "tooling-shims"; }
-gate_full_extra_legs()  { run_leg tooling-shims bash scripts/test-tooling-shims.sh; }
+gate_full_extra_legs()  { gate_extra_legs; }
