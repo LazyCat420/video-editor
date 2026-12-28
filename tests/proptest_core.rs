@@ -6,6 +6,7 @@ use video_editor::core::clip::Clip;
 use video_editor::core::envelope::{CurveType, VolumeEnvelope};
 use video_editor::core::time::TimeCode;
 
+// one-source: allow — separate workspace crate integration test target cannot share a private proptest strategy from ve-core without adding proptest to ve-core's non-dev dependencies
 fn any_f32_edge() -> impl Strategy<Value = f32> {
     prop_oneof![
         Just(f32::NAN),
