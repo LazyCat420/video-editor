@@ -3,17 +3,15 @@ pub use calendar_gen::{CalendarMonth, CalendarStyle, CustomCalendarEvent, Holida
 pub mod clip;
 pub mod effects;
 pub use effects::{EffectParticleSimulator, SlideEffect, SlideEffectKind};
-pub mod envelope;
 pub mod history;
 pub mod stickers;
 pub use stickers::{StickerCatalog, StickerCategory, StickerHolidayCategory, StickerItem};
 pub mod transition;
 pub use transition::{Transition, TransitionKind};
 pub mod project;
-pub mod time;
 pub mod timeline;
 pub mod track;
-pub mod verify;
+pub use ve_core::{envelope, time, verify};
 
 pub mod text_overlay;
 pub mod text_paint;

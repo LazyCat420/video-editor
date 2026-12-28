@@ -1,4 +1,4 @@
-use crate::core::verify::FiniteF64;
+use crate::verify::FiniteF64;
 use crate::debug_ensures;
 use serde::{Deserialize, Serialize};
 use std::fmt;

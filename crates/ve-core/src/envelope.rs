@@ -1,5 +1,5 @@
-use crate::core::time::TimeCode;
-use crate::core::verify::FiniteF32;
+use crate::time::TimeCode;
+use crate::verify::FiniteF32;
 use serde::{Deserialize, Serialize};
 
 /// Type of curve interpolation between two volume nodes.

@@ -1,0 +1,9 @@
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+
+disallowed-types = [
+    { path = "std::collections::HashMap", reason = "Nondeterministic iteration order in pure core crate; use BTreeMap" },
+    { path = "std::collections::HashSet", reason = "Nondeterministic iteration order in pure core crate; use BTreeSet" },
+    { path = "std::time::Instant", reason = "Wall-clock time breaks determinism in pure core crate" },
+    { path = "std::time::SystemTime", reason = "Wall-clock time breaks determinism in pure core crate" },
+]

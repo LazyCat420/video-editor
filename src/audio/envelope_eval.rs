@@ -1,6 +1,6 @@
 use crate::core::envelope::VolumeEnvelope;
 use crate::core::time::TimeCode;
-use crate::debug_requires;
+use ve_core::debug_requires;
 
 /// Modulates a chunk of audio samples in-place according to a VolumeEnvelope.
 /// `start_time` is the clip-relative time of the first sample.

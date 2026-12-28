@@ -13,14 +13,17 @@
 #
 # Numbers only ever want to go DOWN. A line whose count grows is a
 # landing adding rot, and the diff is where somebody gets to say so.
+ve-core        clippy::cast_lossless                        1
+ve-core        clippy::cast_possible_truncation             5
+ve-core        clippy::derivable_impls                      1
 video-editor   clippy::approx_constant                      3
 video-editor   clippy::assign_op_pattern                    7
 video-editor   clippy::bind_instead_of_map                  1
-video-editor   clippy::cast_lossless                        157
-video-editor   clippy::cast_possible_truncation             217
+video-editor   clippy::cast_lossless                        156
+video-editor   clippy::cast_possible_truncation             212
 video-editor   clippy::cognitive_complexity                 9
 video-editor   clippy::collapsible_if                       9
-video-editor   clippy::derivable_impls                      7
+video-editor   clippy::derivable_impls                      6
 video-editor   clippy::doc_lazy_continuation                4
 video-editor   clippy::expect_fun_call                      1
 video-editor   clippy::field_reassign_with_default          14
