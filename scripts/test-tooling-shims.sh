@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Unit tests for scripts/cc-mold.sh and scripts/rustc-sccache.sh.
 set -euo pipefail
+unset CC_LOG
 unset VE_NO_MOLD VE_MOLD_DIR VE_NO_SCCACHE
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -131,6 +132,7 @@ fi
 (
     export PATH="$TMP/cc-ok:/usr/bin:/bin" VE_MOLD_DIR="$TMP/mold-full"
     export XDG_CACHE_HOME="$TMP/cache" CC_LOG="$TMP/log"
+    : > "$CC_LOG"
     for arg in 'a b.o' 'next.o'; do
         out=$(bash "$MOLD_SHIM" "$arg")
         [[ "$out" == "$arg -fuse-ld=mold -Wl,--threads=4" ]]
@@ -143,6 +145,10 @@ fi
     [[ $(grep -c ' -x c ' "$CC_LOG") == 3 ]]
     [[ $(VE_NO_MOLD=1 bash "$MOLD_SHIM" -fuse-ld=lld) == '-fuse-ld=lld -Wl,--threads=4' ]]
     [[ $(PATH="$TMP/cc-old:/usr/bin:/bin" bash "$MOLD_SHIM" old.o) == old.o ]]
+    LIBRARY_PATH="$TMP" bash "$MOLD_SHIM" different-path.o >/dev/null
+    [[ $(grep -c ' -x c ' "$CC_LOG") == 5 ]]
+    XDG_CACHE_HOME="$TMP/rejected" PATH="$TMP/cc-old:/usr/bin:/bin" bash "$MOLD_SHIM" failed.o >/dev/null
+    [[ ! -e "$TMP/rejected/sun-rust-linker/mold-v1" ]]
     [[ $(XDG_CACHE_HOME=/dev/null bash "$MOLD_SHIM" readonly.o) == 'readonly.o -fuse-ld=mold -Wl,--threads=4' ]]
 )
 
