@@ -112,4 +112,16 @@ if [ -n "$out" ]; then
     exit 1
 fi
 
-echo "PASS: all 10 tooling shim cases succeeded"
+# 11. gate_full_extra_legs respects the want selector predicate.
+out="$(bash -c 'source "$1"; want_rust() { [ "$1" = "rust" ]; }; run_leg() { echo "$@"; }; gate_full_extra_legs want_rust' _ "$GATE_CFG")"
+if [ -n "$out" ]; then
+    echo "FAIL case 11a: expected tooling-shims skipped when only rust selected, got: $out" >&2
+    exit 1
+fi
+out="$(bash -c 'source "$1"; want_shims() { [ "$1" = "tooling-shims" ]; }; run_leg() { echo "$1"; }; gate_full_extra_legs want_shims' _ "$GATE_CFG")"
+if [ "$out" != "tooling-shims" ]; then
+    echo "FAIL case 11b: expected tooling-shims selected, got: $out" >&2
+    exit 1
+fi
+
+echo "PASS: all 11 tooling shim cases succeeded"

@@ -53,4 +53,4 @@ gate_target_flag()      { echo win; }
 
 gate_extra_legs()       { run_leg tooling-shims bash scripts/test-tooling-shims.sh; }
 gate_extra_legs_names() { echo "tooling-shims"; }
-gate_full_extra_legs()  { gate_extra_legs; }
+gate_full_extra_legs()  { if "$1" tooling-shims; then gate_extra_legs; fi; }
