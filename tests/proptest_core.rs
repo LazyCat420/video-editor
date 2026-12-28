@@ -1,3 +1,7 @@
+#[path = "../crates/ve-core/tests/common/mod.rs"]
+mod common;
+
+use common::any_f32_edge;
 use proptest::prelude::*;
 use std::path::PathBuf;
 use video_editor::assert_all_finite;
@@ -5,18 +9,6 @@ use video_editor::audio::envelope_eval::apply_volume_envelope;
 use video_editor::core::clip::Clip;
 use video_editor::core::envelope::{CurveType, VolumeEnvelope};
 use video_editor::core::time::TimeCode;
-
-// one-source: allow — separate workspace crate integration test target cannot share a private proptest strategy from ve-core without adding proptest to ve-core's non-dev dependencies
-fn any_f32_edge() -> impl Strategy<Value = f32> {
-    prop_oneof![
-        Just(f32::NAN),
-        Just(f32::INFINITY),
-        Just(f32::NEG_INFINITY),
-        Just(0.0f32),
-        Just(-0.0f32),
-        -1e6f32..1e6f32,
-    ]
-}
 
 proptest! {
     #[test]

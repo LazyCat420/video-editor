@@ -1,5 +1,6 @@
 [workspace]
 members = ["crates/ve-core"]
+default-members = [".", "crates/ve-core"]
 resolver = "2"
 
 [package]
@@ -64,10 +65,10 @@ mimalloc = { version = "0.1.52", default-features = false, optional = true }
 default = ["audio-playback"]
 audio-playback = ["dep:rodio"]
 # Opt-in global allocator (`examples/mimalloc_bench.rs`, 7 interleaved release rounds,
-# identical checksum=96000, Linux x86_64 under shared box load 50.35 / NOT QUIET):
-#   system:   median 64.82 ms (12.96 ms/iter), p95 79.13 ms
-#   mimalloc: median 49.33 ms ( 9.87 ms/iter), p95 117.95 ms (-23.9% median)
-# Kept opt-in so default builds do not add a C allocator dependency or p95 variance.
+# identical checksum=0xc9388fb5003a2e61, Linux x86_64 under shared box load 52.15 / NOT QUIET):
+#   system:   median 48.56 ms (9.71 ms/iter), p95 53.10 ms
+#   mimalloc: median 38.69 ms (7.74 ms/iter), p95 51.75 ms (-20.3% median, -2.5% p95)
+# Kept opt-in so default builds do not add a C allocator dependency (box was NOT QUIET).
 mimalloc = ["dep:mimalloc"]
 
 [dev-dependencies]

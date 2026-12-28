@@ -1,28 +1,10 @@
+mod common;
+
+use common::{any_f32_edge, any_f64_edge};
 use proptest::prelude::*;
 use ve_core::envelope::{CurveType, VolumeEnvelope, VolumeNode};
 use ve_core::time::TimeCode;
 use ve_core::verify::{FiniteF32, FiniteF64, UnitF32};
-
-fn any_f32_edge() -> impl Strategy<Value = f32> {
-    prop_oneof![
-        Just(f32::NAN),
-        Just(f32::INFINITY),
-        Just(f32::NEG_INFINITY),
-        Just(0.0f32),
-        Just(-0.0f32),
-        -1e6f32..1e6f32,
-    ]
-}
-
-fn any_f64_edge() -> impl Strategy<Value = f64> {
-    prop_oneof![
-        Just(f64::NAN),
-        Just(f64::INFINITY),
-        Just(f64::NEG_INFINITY),
-        Just(0.0f64),
-        -1e7f64..1e7f64,
-    ]
-}
 
 proptest! {
     #[test]
@@ -77,14 +59,20 @@ proptest! {
     fn prop_volume_node_and_envelope_always_finite_and_bounded(
         gain_a in any_f32_edge(),
         gain_b in any_f32_edge(),
+        gain_c in any_f32_edge(),
         eval_ms in 0i64..20_000,
     ) {
         let node = VolumeNode::new(1, TimeCode::ZERO, gain_a, CurveType::Linear);
         prop_assert!(node.gain.is_finite() && (0.0..=4.0).contains(&node.gain));
 
         let mut env = VolumeEnvelope::new();
-        env.add_node(TimeCode::ZERO, gain_a, CurveType::SmoothBezier);
-        env.add_node(TimeCode::from_micros(10_000_000), gain_b, CurveType::Linear);
+        let id_a = env.add_node(TimeCode::ZERO, gain_a, CurveType::SmoothBezier);
+        let id_b = env.add_node(TimeCode::from_micros(10_000_000), gain_b, CurveType::Linear);
+        prop_assert!(env.update_node(id_a, TimeCode::from_micros(500_000), gain_b));
+        prop_assert!(env.update_node_gain(id_b, gain_c));
+        for n in &env.nodes {
+            prop_assert!(n.gain.is_finite() && (0.0..=4.0).contains(&n.gain));
+        }
 
         let g = env.eval_gain(TimeCode::from_micros(eval_ms * 1_000));
         prop_assert!(g.is_finite() && (0.0..=4.0).contains(&g));

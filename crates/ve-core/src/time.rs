@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::ops::{Add, AddAssign, Sub, SubAssign};
 
-/// Nanosecond-accurate timeline time representation.
+/// Microsecond-accurate timeline time representation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize)]
 pub struct TimeCode {
     /// Total duration in microseconds to avoid floating point drift.

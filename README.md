@@ -28,7 +28,7 @@ cargo run --release
 
 ## Running Tests
 ```bash
-cargo test
+cargo test --workspace
 ```
 
 ## Documentation

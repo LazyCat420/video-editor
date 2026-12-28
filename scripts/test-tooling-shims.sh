@@ -89,4 +89,27 @@ if [ "$out" != "sccache-used" ]; then
     exit 1
 fi
 
-echo "PASS: all 7 tooling shim cases succeeded"
+GATE_CFG="$SCRIPT_DIR/ops/gate-config.sh"
+
+# 8. gate-config.sh leaves RUSTC_WRAPPER unset by default (even from /tmp).
+out="$(cd /tmp && env -u RUSTC_WRAPPER -u VE_USE_SCCACHE bash -c 'source "$1"; printf "%s" "${RUSTC_WRAPPER-UNSET}"' _ "$GATE_CFG")"
+if [ "$out" != "UNSET" ]; then
+    echo "FAIL case 8: expected RUSTC_WRAPPER unset by default, got: $out" >&2
+    exit 1
+fi
+
+# 9. gate-config.sh exports RUSTC_WRAPPER when VE_USE_SCCACHE=1 (even from /tmp).
+out="$(cd /tmp && env -u RUSTC_WRAPPER VE_USE_SCCACHE=1 bash -c 'source "$1"; printf "%s" "${RUSTC_WRAPPER-UNSET}"' _ "$GATE_CFG")"
+if [ "$out" != "$SCRIPT_DIR/rustc-sccache.sh" ]; then
+    echo "FAIL case 9: expected RUSTC_WRAPPER=$SCRIPT_DIR/rustc-sccache.sh, got: $out" >&2
+    exit 1
+fi
+
+# 10. gate-config.sh respects explicit RUSTC_WRAPPER="" bypass even with VE_USE_SCCACHE=1.
+out="$(cd /tmp && env RUSTC_WRAPPER="" VE_USE_SCCACHE=1 bash -c 'source "$1"; printf "%s" "${RUSTC_WRAPPER-UNSET}"' _ "$GATE_CFG")"
+if [ -n "$out" ]; then
+    echo "FAIL case 10: expected empty RUSTC_WRAPPER bypass, got: $out" >&2
+    exit 1
+fi
+
+echo "PASS: all 10 tooling shim cases succeeded"

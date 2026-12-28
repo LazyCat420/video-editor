@@ -5,14 +5,12 @@
 #[macro_export]
 macro_rules! debug_requires {
     ($cond:expr $(,)?) => {{
-        if cfg!(any(debug_assertions, test)) {
-            assert!($cond, "requires violated: {}", stringify!($cond));
-        }
+        #[cfg(any(debug_assertions, test))]
+        assert!($cond, "requires violated: {}", stringify!($cond));
     }};
     ($cond:expr, $($arg:tt)+) => {{
-        if cfg!(any(debug_assertions, test)) {
-            assert!($cond, "requires violated: {}", format_args!($($arg)+));
-        }
+        #[cfg(any(debug_assertions, test))]
+        assert!($cond, "requires violated: {}", format_args!($($arg)+));
     }};
 }
 
@@ -20,14 +18,12 @@ macro_rules! debug_requires {
 #[macro_export]
 macro_rules! debug_ensures {
     ($cond:expr $(,)?) => {{
-        if cfg!(any(debug_assertions, test)) {
-            assert!($cond, "ensures violated: {}", stringify!($cond));
-        }
+        #[cfg(any(debug_assertions, test))]
+        assert!($cond, "ensures violated: {}", stringify!($cond));
     }};
     ($cond:expr, $($arg:tt)+) => {{
-        if cfg!(any(debug_assertions, test)) {
-            assert!($cond, "ensures violated: {}", format_args!($($arg)+));
-        }
+        #[cfg(any(debug_assertions, test))]
+        assert!($cond, "ensures violated: {}", format_args!($($arg)+));
     }};
 }
 
@@ -35,14 +31,12 @@ macro_rules! debug_ensures {
 #[macro_export]
 macro_rules! debug_invariant {
     ($cond:expr $(,)?) => {{
-        if cfg!(any(debug_assertions, test)) {
-            assert!($cond, "invariant violated: {}", stringify!($cond));
-        }
+        #[cfg(any(debug_assertions, test))]
+        assert!($cond, "invariant violated: {}", stringify!($cond));
     }};
     ($cond:expr, $($arg:tt)+) => {{
-        if cfg!(any(debug_assertions, test)) {
-            assert!($cond, "invariant violated: {}", format_args!($($arg)+));
-        }
+        #[cfg(any(debug_assertions, test))]
+        assert!($cond, "invariant violated: {}", format_args!($($arg)+));
     }};
 }
 
@@ -242,6 +236,8 @@ mod tests {
         assert_eq!(UnitF32::try_from(0.5).map(UnitF32::get), Ok(0.5));
         assert_eq!(UnitF32::clamped(f32::NAN).get().to_bits(), 0.0_f32.to_bits());
         assert_eq!(UnitF32::clamped(f32::INFINITY).get().to_bits(), 1.0_f32.to_bits());
+        assert_eq!(FiniteF32::clamped(f32::NAN, 0.0, 4.0, 1.0).to_bits(), 1.0_f32.to_bits());
+        assert_eq!(FiniteF64::clamped(f64::NAN, 0.0, 4.0, 1.0).to_bits(), 1.0_f64.to_bits());
     }
 
     #[test]

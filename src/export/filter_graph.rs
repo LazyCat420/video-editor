@@ -525,7 +525,6 @@ pub fn build_ffmpeg_export_command(
 }
 
 /// Monotonically increasing unique label for overlay outputs.
-#[allow(non_snake_case, reason = "short uppercase atomic counter identifier")]
 fn next_overlay_label() -> String {
     use std::sync::atomic::{AtomicUsize, Ordering};
     static C: AtomicUsize = AtomicUsize::new(0);

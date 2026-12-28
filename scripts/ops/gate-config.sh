@@ -23,9 +23,10 @@ GATE_TRIGGERS=(
     "scripts/test-tooling-shims.sh=video-editor"
 )
 
-# Opt-in sccache wrapper for Unix gate runs; caller can bypass with RUSTC_WRAPPER="" or VE_NO_SCCACHE=1.
-if [ -z "${RUSTC_WRAPPER+x}" ] && [ -x "$(pwd)/scripts/rustc-sccache.sh" ]; then
-    export RUSTC_WRAPPER="$(pwd)/scripts/rustc-sccache.sh"
+# Opt-in sccache wrapper for Unix gate runs: set VE_USE_SCCACHE=1 (or export RUSTC_WRAPPER manually).
+GATE_SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [ "${VE_USE_SCCACHE:-0}" = "1" ] && [ -z "${RUSTC_WRAPPER+x}" ] && [ -x "$GATE_SCRIPTS_DIR/rustc-sccache.sh" ]; then
+    export RUSTC_WRAPPER="$GATE_SCRIPTS_DIR/rustc-sccache.sh"
 fi
 
 # ⚠️ THIS REPO'S DEFAULT BUILD TARGET IS ALREADY WINDOWS. `.cargo/config.toml`
@@ -49,6 +50,6 @@ gate_target_pkgs()      { shift; echo "video-editor"; }
 gate_target_full_pkgs() { echo "video-editor"; }
 gate_target_flag()      { echo win; }
 
-gate_extra_legs()       { bash scripts/test-tooling-shims.sh; }
+gate_extra_legs()       { run_leg tooling-shims bash scripts/test-tooling-shims.sh; }
 gate_extra_legs_names() { echo "tooling-shims"; }
-gate_full_extra_legs()  { bash scripts/test-tooling-shims.sh; }
+gate_full_extra_legs()  { run_leg tooling-shims bash scripts/test-tooling-shims.sh; }

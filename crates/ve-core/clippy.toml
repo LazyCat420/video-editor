@@ -1,3 +1,4 @@
+# Extends root clippy.toml for ve-core (Clippy uses only the nearest clippy.toml per crate).
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true
 

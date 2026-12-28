@@ -29,12 +29,17 @@ pub struct VolumeNode {
     pub curve: CurveType,
 }
 
+#[inline]
+fn sanitize_gain(gain: f32) -> f32 {
+    FiniteF32::clamped(gain, 0.0, 4.0, 1.0)
+}
+
 impl VolumeNode {
     pub fn new(id: u64, time_offset: TimeCode, gain: f32, curve: CurveType) -> Self {
         Self {
             id,
             time_offset,
-            gain: FiniteF32::clamped(gain, 0.0, 4.0, 1.0),
+            gain: sanitize_gain(gain),
             curve,
         }
     }
@@ -126,7 +131,7 @@ impl VolumeEnvelope {
     pub fn update_node(&mut self, id: u64, new_time: TimeCode, new_gain: f32) -> bool {
         if let Some(node) = self.nodes.iter_mut().find(|n| n.id == id) {
             node.time_offset = new_time;
-            node.gain = new_gain.clamp(0.0, 4.0);
+            node.gain = sanitize_gain(new_gain);
             self.sort_nodes();
             true
         } else {
@@ -137,7 +142,7 @@ impl VolumeEnvelope {
     /// Update node gain only.
     pub fn update_node_gain(&mut self, id: u64, new_gain: f32) -> bool {
         if let Some(node) = self.nodes.iter_mut().find(|n| n.id == id) {
-            node.gain = new_gain.clamp(0.0, 4.0);
+            node.gain = sanitize_gain(new_gain);
             true
         } else {
             false

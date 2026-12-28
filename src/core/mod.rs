@@ -11,7 +11,8 @@ pub use transition::{Transition, TransitionKind};
 pub mod project;
 pub mod timeline;
 pub mod track;
-pub use ve_core::{envelope, time, verify};
+pub mod verify;
+pub use ve_core::{envelope, time};
 
 pub mod text_overlay;
 pub mod text_paint;

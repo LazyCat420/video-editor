@@ -1,6 +1,5 @@
 use crate::core::envelope::VolumeEnvelope;
 use crate::core::time::TimeCode;
-use ve_core::debug_requires;
 
 /// Modulates a chunk of audio samples in-place according to a VolumeEnvelope.
 /// `start_time` is the clip-relative time of the first sample.
@@ -20,7 +19,6 @@ pub fn apply_volume_envelope(
     if channels == 0 || sample_rate == 0 {
         return;
     }
-    debug_requires!(sample_rate > 0 && channels > 0);
 
     let frame_count = samples.len() / channels;
     let dt_per_frame_micros = 1_000_000.0 / sample_rate as f64;
